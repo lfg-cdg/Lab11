@@ -1,0 +1,27 @@
+@* Форма товара: общая для создания и редактирования *@
+<EditForm Model="Model" OnValidSubmit="Submit" style="max-width: 480px">
+    <DataAnnotationsValidator />
+
+    <div class="mb-3">
+        <label for="name" class="form-label">Название</label>
+        <InputText id="name" @bind-Value="Model.Name" class="form-control" />
+        <ValidationMessage For="() => Model.Name" />
+    </div>
+    <div class="mb-3">
+        <label for="price" class="form-label">Цена</label>
+        <InputNumber id="price" @bind-Value="Model.Price" class="form-control" step="0.01" />
+        <ValidationMessage For="() => Model.Price" />
+    </div>
+
+    <button type="submit" class="btn btn-success">@SubmitText</button>
+    <a href="products" class="btn btn-secondary">Отмена</a>
+</EditForm>
+
+@code {
+    // Параметры передаёт родительская страница: <ProductForm Model="..." OnSave="..." />
+    [Parameter, EditorRequired] public Product Model { get; set; } = default!;
+    [Parameter] public string SubmitText { get; set; } = "Сохранить";
+    [Parameter] public EventCallback<Product> OnSave { get; set; }
+
+    private Task Submit() => OnSave.InvokeAsync(Model);
+}

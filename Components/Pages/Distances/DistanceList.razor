@@ -1,0 +1,96 @@
+@page "/distances"
+@implements IDisposable
+@inject DistanceService Service
+@inject NotificationService Notifications
+@inject IJSRuntime JS
+
+<PageTitle>Расстояния</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Сохранённые расчёты расстояний</h1>
+    <a href="distances/create" class="btn btn-success">Новый маршрут</a>
+</div>
+
+@* Фильтр срабатывает на каждый ввод символа (oninput), кнопка «Найти» больше не нужна *@
+<div class="mb-3" style="max-width: 480px">
+    <input @bind="search" @bind:event="oninput" class="form-control" placeholder="Поиск по названию маршрута" />
+</div>
+
+@if (Filtered.Count == 0)
+{
+    <p class="text-muted">Ничего не найдено.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Маршрут</th>
+                <th>Точка 1 (широта; долгота)</th>
+                <th>Точка 2 (широта; долгота)</th>
+                <th class="text-end">Расстояние, км</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Filtered)
+            {
+                <tr @key="d.Id">
+                    <td>@d.Id</td>
+                    <td>@d.Title</td>
+                    <td>@d.Lat1; @d.Lon1</td>
+                    <td>@d.Lat2; @d.Lon2</td>
+                    <td class="text-end">@d.DistanceKm.ToString("F2")</td>
+                    <td class="text-end text-nowrap">
+                        <a href="distances/edit/@d.Id" class="btn btn-sm btn-outline-primary">Изменить</a>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(d)">Удалить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr class="fw-bold">
+                <td colspan="4">Итого (@Filtered.Count)</td>
+                <td class="text-end">@Filtered.Sum(r => r.DistanceKm).ToString("F2")</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+}
+
+@code {
+    private List<DistanceRecord> records = new();
+    private string search = string.Empty;
+
+    private List<DistanceRecord> Filtered => string.IsNullOrWhiteSpace(search)
+        ? records
+        : records.Where(r => r.Title.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+    protected override void OnInitialized()
+    {
+        Load();
+        Service.Changed += OnChanged;
+    }
+
+    private void Load() => records = Service.GetAll();
+
+    private void OnChanged() => InvokeAsync(() =>
+    {
+        Load();
+        StateHasChanged();
+    });
+
+    private async Task Delete(DistanceRecord d)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Удалить маршрут «{d.Title}»?"))
+            return;
+
+        if (Service.Delete(d.Id))
+            Notifications.Show($"Маршрут «{d.Title}» удалён.");
+        else
+            Notifications.Show("Маршрут не найден.", "danger");
+    }
+
+    public void Dispose() => Service.Changed -= OnChanged;
+}

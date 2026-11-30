@@ -1,0 +1,21 @@
+@page "/products/create"
+@inject IProductRepository Repo
+@inject NotificationService Notifications
+@inject NavigationManager Nav
+
+<PageTitle>Новый товар</PageTitle>
+
+<h1>Новый товар</h1>
+
+<ProductForm Model="product" OnSave="Save" />
+
+@code {
+    private Product product = new();
+
+    private void Save(Product p)
+    {
+        var created = Repo.Add(p.Name.Trim(), p.Price);
+        Notifications.Show($"Товар «{created.Name}» добавлен (ID {created.Id}).");
+        Nav.NavigateTo("products"); // переход без перезагрузки страницы
+    }
+}

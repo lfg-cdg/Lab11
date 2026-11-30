@@ -1,0 +1,38 @@
+# Лабораторная 11, дополнительное задание: приложение и база данных одной командой
+#   docker compose up
+# Образ backend-app собирается заранее: docker build --network host -t backend-app .
+# (на этом ноутбуке ufw не выпускает bridge-сети в интернет, а dotnet restore качает пакеты)
+# Compose сам создаёт сеть app-network; внутри неё база доступна по имени сервиса db
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: appdb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d appdb"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks:
+      - app-network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: backend-app:latest
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      DB_CONNECTION: Host=db;Port=5432;Database=appdb;Username=postgres;Password=postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge

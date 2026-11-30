@@ -1,0 +1,43 @@
+@page "/products/edit/{Id:int}"
+@inject IProductRepository Repo
+@inject NotificationService Notifications
+@inject NavigationManager Nav
+
+<PageTitle>Изменение товара</PageTitle>
+
+@if (product is null)
+{
+    <h1>Товар не найден</h1>
+    <p>Товара с ID @Id нет. <a href="products">К списку товаров</a></p>
+}
+else
+{
+    <h1>Изменение товара #@product.Id</h1>
+    <ProductForm Model="product" OnSave="Save" />
+}
+
+@code {
+    // Значение из маршрута /products/edit/{Id}
+    [Parameter] public int Id { get; set; }
+
+    private Product? product;
+
+    protected override void OnParametersSet()
+    {
+        // Копия, чтобы не менять объект в хранилище до сохранения
+        var found = Repo.GetById(Id);
+        product = found is null ? null : new Product { Id = found.Id, Name = found.Name, Price = found.Price };
+    }
+
+    private void Save(Product p)
+    {
+        if (!Repo.Update(Id, p.Name.Trim(), p.Price))
+        {
+            Notifications.Show("Товар не найден.", "danger");
+            return;
+        }
+
+        Notifications.Show($"Товар «{p.Name}» сохранён.");
+        Nav.NavigateTo("products");
+    }
+}

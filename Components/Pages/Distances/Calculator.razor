@@ -1,0 +1,69 @@
+@page "/calculator"
+
+<PageTitle>Калькулятор расстояний</PageTitle>
+
+<h1>Калькулятор расстояний</h1>
+<p class="text-muted">Расчёт по формуле гаверсинуса без сохранения. Результат пересчитывается на сервере при вводе каждого символа.</p>
+
+<div style="max-width: 720px">
+    <div class="row">
+        <div class="col-md-6">
+            <fieldset class="border rounded p-3 mb-3">
+                <legend class="fs-6 w-auto px-1">Точка 1</legend>
+                <label for="lat1" class="form-label">Широта</label>
+                <input id="lat1" @bind="lat1" @bind:event="oninput" class="form-control mb-2" type="number" step="any" />
+                <label for="lon1" class="form-label">Долгота</label>
+                <input id="lon1" @bind="lon1" @bind:event="oninput" class="form-control" type="number" step="any" />
+            </fieldset>
+        </div>
+        <div class="col-md-6">
+            <fieldset class="border rounded p-3 mb-3">
+                <legend class="fs-6 w-auto px-1">Точка 2</legend>
+                <label for="lat2" class="form-label">Широта</label>
+                <input id="lat2" @bind="lat2" @bind:event="oninput" class="form-control mb-2" type="number" step="any" />
+                <label for="lon2" class="form-label">Долгота</label>
+                <input id="lon2" @bind="lon2" @bind:event="oninput" class="form-control" type="number" step="any" />
+            </fieldset>
+        </div>
+    </div>
+    <button class="btn btn-outline-primary" @onclick="Swap">Поменять точки местами</button>
+    <button class="btn btn-secondary" @onclick="Reset">Сбросить</button>
+
+    @if (lat1 is null || lon1 is null || lat2 is null || lon2 is null)
+    {
+        <div class="alert alert-secondary mt-3">Заполните все четыре координаты.</div>
+    }
+    else if (Errors.Count > 0)
+    {
+        <div class="alert alert-danger mt-3">
+            <ul class="mb-0">
+                @foreach (var e in Errors)
+                {
+                    <li>@e</li>
+                }
+            </ul>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info mt-3">
+            Расстояние между точками: <strong>@DistanceService.Calc(Record).ToString("F2") км</strong>
+        </div>
+    }
+</div>
+
+@code {
+    private double? lat1, lon1, lat2, lon2;
+
+    private DistanceRecord Record => new()
+    {
+        Lat1 = lat1 ?? 0, Lon1 = lon1 ?? 0, Lat2 = lat2 ?? 0, Lon2 = lon2 ?? 0
+    };
+
+    // Проверка координат из сервиса предыдущей работы
+    private List<string> Errors => DistanceService.Validate(Record);
+
+    private void Swap() => (lat1, lon1, lat2, lon2) = (lat2, lon2, lat1, lon1);
+
+    private void Reset() => lat1 = lon1 = lat2 = lon2 = null;
+}

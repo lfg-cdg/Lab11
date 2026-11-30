@@ -1,0 +1,95 @@
+@page "/db"
+@using BlazorApp.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@inject NotificationService Notifications
+
+<PageTitle>База данных</PageTitle>
+
+<h1>База данных</h1>
+
+<p class="text-muted">
+    Таблица <code>Items</code> в PostgreSQL (отдельный контейнер, сервер <code>@host</code>).
+    Те же данные в JSON: <a href="items" target="_blank">/items</a>.
+</p>
+
+<div class="input-group mb-3" style="max-width: 420px">
+    <input @bind="newName" @bind:event="oninput" class="form-control" placeholder="Название" />
+    <button class="btn btn-success" @onclick="Add" disabled="@string.IsNullOrWhiteSpace(newName)">Добавить</button>
+</div>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">Нет связи с базой данных: @error</div>
+}
+else if (items is null)
+{
+    <p><em>Загрузка…</em></p>
+}
+else
+{
+    <table class="table table-striped align-middle" style="max-width: 640px">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Создано (UTC)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var i in items)
+            {
+                <tr @key="i.Id">
+                    <td>@i.Id</td>
+                    <td>@i.Name</td>
+                    <td>@i.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<button class="btn btn-outline-secondary" @onclick="Load">Обновить</button>
+
+@code {
+    private List<Item>? items;
+    private string newName = string.Empty;
+    private string? error;
+    private string host = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        host = Db.Database.GetDbConnection().DataSource;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        try
+        {
+            items = await Db.Items.AsNoTracking().OrderBy(i => i.Id).ToListAsync();
+            error = null;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Add()
+    {
+        try
+        {
+            var item = new Item { Name = newName.Trim() };
+            Db.Items.Add(item);
+            await Db.SaveChangesAsync();
+            Notifications.Show($"Запись «{item.Name}» сохранена в базе, ID = {item.Id}.");
+            newName = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            Notifications.Show($"Не удалось сохранить: {ex.Message}", "danger");
+        }
+        await Load();
+    }
+}

@@ -1,0 +1,67 @@
+﻿@page "/"
+@implements IDisposable
+@inject IProductRepository Products
+@inject DistanceService Distances
+
+<PageTitle>Главная</PageTitle>
+
+<div class="text-center mb-4">
+    <h1 class="display-5">Лабораторная работа 10</h1>
+    <p class="lead">Blazor Server + собственный хаб SignalR: чат и уведомления в реальном времени</p>
+</div>
+
+@* Счётчики обновляются сами, когда кто-то меняет данные в другой вкладке *@
+<div class="row g-3">
+    <div class="col-md-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Товары</h5>
+                <p class="card-text">Сейчас в каталоге: <strong>@Products.GetAll().Count()</strong>. Просмотр, добавление, изменение и удаление.</p>
+                <a href="products" class="btn btn-primary">Открыть</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Расстояния</h5>
+                <p class="card-text">Сохранённых маршрутов: <strong>@Distances.GetAll().Count</strong>. Расстояние считается по формуле гаверсинуса.</p>
+                <a href="distances" class="btn btn-primary">Открыть</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Калькулятор</h5>
+                <p class="card-text">Расчёт расстояния между двумя точками прямо во время ввода, без сохранения.</p>
+                <a href="calculator" class="btn btn-primary">Открыть</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Чат</h5>
+                <p class="card-text">Комнаты, личные сообщения, список онлайн и уведомления об изменении товаров и маршрутов.</p>
+                <a href="chat" class="btn btn-primary">Открыть</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Products.Changed += Refresh;
+        Distances.Changed += Refresh;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Products.Changed -= Refresh;
+        Distances.Changed -= Refresh;
+    }
+}

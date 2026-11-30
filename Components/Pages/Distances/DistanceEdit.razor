@@ -1,0 +1,53 @@
+@page "/distances/edit/{Id:int}"
+@inject DistanceService Service
+@inject NotificationService Notifications
+@inject NavigationManager Nav
+
+<PageTitle>Изменение маршрута</PageTitle>
+
+@if (record is null)
+{
+    <h1>Маршрут не найден</h1>
+    <p>Маршрута с ID @Id нет. <a href="distances">К списку маршрутов</a></p>
+}
+else
+{
+    <h1>Изменение маршрута #@record.Id</h1>
+    <DistanceForm Model="record" OnSave="Save" />
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private DistanceRecord? record;
+
+    protected override void OnParametersSet()
+    {
+        // Копия, чтобы не менять объект в хранилище до сохранения
+        var found = Service.GetById(Id);
+        record = found is null ? null : new DistanceRecord
+        {
+            Id = found.Id,
+            Title = found.Title,
+            Lat1 = found.Lat1,
+            Lon1 = found.Lon1,
+            Lat2 = found.Lat2,
+            Lon2 = found.Lon2,
+            DistanceKm = found.DistanceKm
+        };
+    }
+
+    private void Save(DistanceRecord r)
+    {
+        r.Title = r.Title.Trim();
+        if (!Service.Update(Id, r))
+        {
+            Notifications.Show("Маршрут не найден.", "danger");
+            return;
+        }
+
+        var updated = Service.GetById(Id)!;
+        Notifications.Show($"Маршрут «{updated.Title}» сохранён: {updated.DistanceKm:F2} км.");
+        Nav.NavigateTo("distances");
+    }
+}

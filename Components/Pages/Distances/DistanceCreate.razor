@@ -1,0 +1,22 @@
+@page "/distances/create"
+@inject DistanceService Service
+@inject NotificationService Notifications
+@inject NavigationManager Nav
+
+<PageTitle>Новый маршрут</PageTitle>
+
+<h1>Новый маршрут</h1>
+
+<DistanceForm Model="record" SubmitText="Рассчитать и сохранить" OnSave="Save" />
+
+@code {
+    private DistanceRecord record = new();
+
+    private void Save(DistanceRecord r)
+    {
+        r.Title = r.Title.Trim();
+        var created = Service.Create(r);
+        Notifications.Show($"Маршрут «{created.Title}» сохранён: {created.DistanceKm:F2} км.");
+        Nav.NavigateTo("distances");
+    }
+}

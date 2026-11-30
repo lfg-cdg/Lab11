@@ -1,0 +1,18 @@
+@implements IDisposable
+@inject NotificationService Service
+
+@if (Service.Message is string message)
+{
+    <div class="alert alert-@Service.Kind alert-dismissible" role="alert">
+        @message
+        <button type="button" class="btn-close" aria-label="Закрыть" @onclick="Service.Clear"></button>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized() => Service.Changed += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Service.Changed -= Refresh;
+}

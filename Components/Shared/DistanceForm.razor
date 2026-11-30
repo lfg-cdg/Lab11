@@ -1,0 +1,65 @@
+@* Форма маршрута: общая для создания и редактирования (бывший _DistanceFields.cshtml) *@
+<EditForm Model="Model" OnValidSubmit="Submit" style="max-width: 720px">
+    <DataAnnotationsValidator />
+
+    <div class="mb-3">
+        <label for="title" class="form-label">Маршрут</label>
+        <InputText id="title" @bind-Value="Model.Title" class="form-control" placeholder="Москва — Казань" />
+        <ValidationMessage For="() => Model.Title" />
+    </div>
+    <div class="row">
+        <div class="col-md-6">
+            <fieldset class="border rounded p-3 mb-3">
+                <legend class="fs-6 w-auto px-1">Точка 1</legend>
+                <div class="mb-2">
+                    <label for="lat1" class="form-label">Широта 1</label>
+                    <InputNumber id="lat1" @bind-Value="Model.Lat1" class="form-control" step="any" />
+                    <ValidationMessage For="() => Model.Lat1" />
+                </div>
+                <div>
+                    <label for="lon1" class="form-label">Долгота 1</label>
+                    <InputNumber id="lon1" @bind-Value="Model.Lon1" class="form-control" step="any" />
+                    <ValidationMessage For="() => Model.Lon1" />
+                </div>
+            </fieldset>
+        </div>
+        <div class="col-md-6">
+            <fieldset class="border rounded p-3 mb-3">
+                <legend class="fs-6 w-auto px-1">Точка 2</legend>
+                <div class="mb-2">
+                    <label for="lat2" class="form-label">Широта 2</label>
+                    <InputNumber id="lat2" @bind-Value="Model.Lat2" class="form-control" step="any" />
+                    <ValidationMessage For="() => Model.Lat2" />
+                </div>
+                <div>
+                    <label for="lon2" class="form-label">Долгота 2</label>
+                    <InputNumber id="lon2" @bind-Value="Model.Lon2" class="form-control" step="any" />
+                    <ValidationMessage For="() => Model.Lon2" />
+                </div>
+            </fieldset>
+        </div>
+    </div>
+
+    @* Предварительный расчёт пересчитывается сервером при каждом изменении поля *@
+    <p class="text-muted">
+        @if (DistanceService.Validate(Model).Count == 0)
+        {
+            <span>Расстояние: <strong>@DistanceService.Calc(Model).ToString("F2") км</strong></span>
+        }
+        else
+        {
+            <span>Введите корректные координаты, чтобы увидеть расстояние.</span>
+        }
+    </p>
+
+    <button type="submit" class="btn btn-success">@SubmitText</button>
+    <a href="distances" class="btn btn-secondary">Отмена</a>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public DistanceRecord Model { get; set; } = default!;
+    [Parameter] public string SubmitText { get; set; } = "Сохранить";
+    [Parameter] public EventCallback<DistanceRecord> OnSave { get; set; }
+
+    private Task Submit() => OnSave.InvokeAsync(Model);
+}

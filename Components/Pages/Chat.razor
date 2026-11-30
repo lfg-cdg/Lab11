@@ -1,0 +1,103 @@
+@page "/chat"
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<PageTitle>Чат</PageTitle>
+
+@*
+    Разметку рисует Blazor, а содержимое списков заполняет JavaScript-клиент SignalR (wwwroot/js/chat.js).
+    Он подключается к хабу /chathub напрямую из браузера — отдельно от служебного соединения Blazor.
+*@
+<div @ref="root">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Чат</h1>
+        <div class="d-flex align-items-center gap-2">
+            <button data-el="reconnect" type="button" class="btn btn-sm btn-outline-danger" hidden>Переподключиться</button>
+            <span data-el="status" class="badge text-bg-secondary">не подключено</span>
+        </div>
+    </div>
+
+    <form data-el="login" class="card card-body mb-3" style="max-width: 460px">
+        <label class="form-label" for="chat-name">Ваше имя в чате</label>
+        <div class="input-group">
+            <input id="chat-name" data-el="name" class="form-control" maxlength="30" placeholder="Например, Аня" autocomplete="off" />
+            <button class="btn btn-primary">Войти</button>
+        </div>
+        <div class="form-text">Откройте страницу в нескольких вкладках под разными именами.</div>
+    </form>
+
+    <div data-el="main" class="row g-3" hidden>
+        <div class="col-lg-3">
+            <div class="card">
+                <div class="card-header">Комнаты</div>
+                <div data-el="rooms" class="list-group list-group-flush"></div>
+                <div class="card-body">
+                    <form data-el="room-form" class="input-group input-group-sm">
+                        <input data-el="room-input" class="form-control" maxlength="30" placeholder="Своя комната" autocomplete="off" />
+                        <button class="btn btn-outline-primary">Войти</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between">
+                    <span>Комната: <strong data-el="room-title"></strong></span>
+                    <span class="text-muted small">Вы: <strong data-el="me"></strong></span>
+                </div>
+                <ul data-el="messages" class="chat-messages list-unstyled mb-0"></ul>
+                <div class="card-footer">
+                    <div data-el="pm" class="small mb-2" hidden>
+                        Личное сообщение для <strong data-el="pm-name"></strong>
+                        <button data-el="pm-cancel" type="button" class="btn btn-sm btn-link p-0 ms-2">отменить</button>
+                    </div>
+                    <form data-el="send-form" class="input-group">
+                        <input data-el="text" class="form-control" maxlength="500" placeholder="Сообщение" autocomplete="off" />
+                        <button class="btn btn-primary">Отправить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card mb-3">
+                <div class="card-header">Онлайн: <strong data-el="online-count">0</strong></div>
+                <ul data-el="users" class="list-group list-group-flush"></ul>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header">События приложения</div>
+                <ul data-el="events" class="chat-events list-unstyled mb-0"></ul>
+            </div>
+            <button data-el="logout" type="button" class="btn btn-outline-secondary btn-sm">Выйти из чата</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ElementReference root;
+    private IJSObjectReference? module;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // JS доступен только после подключения к браузеру, поэтому не в OnInitialized
+        if (!firstRender) return;
+        module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/chat.js");
+        await module.InvokeVoidAsync("init", root);
+    }
+
+    // Уход со страницы — закрываем соединение с хабом, и остальные увидят «не в сети»
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("dispose");
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // Вкладку уже закрыли — браузер сам оборвал и соединение с хабом
+        }
+    }
+}

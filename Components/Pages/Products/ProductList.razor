@@ -1,0 +1,77 @@
+@page "/products"
+@implements IDisposable
+@inject IProductRepository Repo
+@inject NotificationService Notifications
+@inject IJSRuntime JS
+
+<PageTitle>Товары</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Товары</h1>
+    <a href="products/create" class="btn btn-success">Добавить товар</a>
+</div>
+
+@if (products.Count == 0)
+{
+    <p class="text-muted">Товаров пока нет.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Цена</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in products)
+            {
+                <tr @key="p.Id">
+                    <td>@p.Id</td>
+                    <td>@p.Name</td>
+                    <td>@p.Price.ToString("0.00")</td>
+                    <td class="text-end text-nowrap">
+                        <a href="products/edit/@p.Id" class="btn btn-sm btn-outline-primary">Изменить</a>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(p)">Удалить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Product> products = new();
+
+    protected override void OnInitialized()
+    {
+        Load();
+        Repo.Changed += OnChanged;
+    }
+
+    private void Load() => products = Repo.GetAll().ToList();
+
+    // Данные изменили в этой или другой вкладке — перечитываем список и перерисовываем таблицу
+    private void OnChanged() => InvokeAsync(() =>
+    {
+        Load();
+        StateHasChanged();
+    });
+
+    private async Task Delete(Product p)
+    {
+        // Окно подтверждения браузера вызывается с сервера через JS interop
+        if (!await JS.InvokeAsync<bool>("confirm", $"Удалить товар «{p.Name}»?"))
+            return;
+
+        if (Repo.Delete(p.Id))
+            Notifications.Show($"Товар «{p.Name}» удалён.");
+        else
+            Notifications.Show("Товар не найден.", "danger");
+    }
+
+    public void Dispose() => Repo.Changed -= OnChanged;
+}

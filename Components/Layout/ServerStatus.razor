@@ -1,0 +1,31 @@
+@implements IDisposable
+@inject OnlineTracker Online
+
+@* Данные приходят с сервера по SignalR без перезагрузки страницы *@
+<span class="text-muted small">
+    Онлайн: <strong>@Online.Count</strong>
+    <span class="ms-3">Время сервера: <strong>@now.ToString("HH:mm:ss")</strong></span>
+</span>
+
+@code {
+    private DateTime now = DateTime.Now;
+    private Timer? timer;
+
+    protected override void OnInitialized() => Online.Changed += Refresh;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // Таймер запускаем только после подключения к серверу, а не при предварительной отрисовке
+        if (firstRender)
+            timer = new Timer(_ => { now = DateTime.Now; Refresh(); }, null, 1000, 1000);
+    }
+
+    // Вызов приходит из другого потока, поэтому через InvokeAsync
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Online.Changed -= Refresh;
+        timer?.Dispose();
+    }
+}

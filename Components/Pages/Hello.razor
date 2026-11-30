@@ -1,0 +1,25 @@
+@page "/hello"
+
+<PageTitle>Приветствие</PageTitle>
+
+<h1>Приветствие</h1>
+
+<div style="max-width: 420px" class="mb-3">
+    <input @bind="userName" @bind:event="oninput" class="form-control" placeholder="Ваше имя" />
+</div>
+
+<p>@HelloMessage</p>
+
+@code {
+    // Старая ссылка /hello?name=Иван из прошлой работы продолжает работать
+    [SupplyParameterFromQuery(Name = "name")]
+    public string? NameFromQuery { get; set; }
+
+    private string userName = string.Empty;
+
+    protected override void OnInitialized() => userName = NameFromQuery ?? string.Empty;
+
+    private string HelloMessage => string.IsNullOrWhiteSpace(userName)
+        ? "Пожалуйста, введите ваше имя."
+        : $"Здравствуйте, {userName.Trim()}!";
+}
